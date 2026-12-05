@@ -58,7 +58,7 @@ whole site. C++ exceptions use Strata's mode
 
 The page loads behind the Strata web kit's loading shell
 (`web/strata-kit/strata-loader.js`, vendored from Strata at the commit in
-`web/strata-kit/PIN`; `web/strata-kit/update.sh <sha>` re-vendors it). It shows
+`web/strata-kit/PIN`; `web/strata-kit/update.sh <sha or tag>` re-vendors it with the page glue listed in `web/strata-kit/SOURCES`, and CI runs `tools/check-strata-web.sh`). It shows
 the trailer's first frame as a blurred backdrop and real progress over the
 engine and the JPL data together ("7.8 of 18 MB"). The loader streams
 `index.wasm` and hands its bytes to the engine, so nothing downloads twice.
