@@ -18,6 +18,6 @@ jobs:
     uses: Preponderous-Software/game-workflows/.github/workflows/strata-bump.yml@v1
     with:
       ref-files: strata.ref
-      ci-workflows: ci.yml
+      ci-workflows: ci.yml browser.yml
     secrets:
       BUMP_TOKEN: ${{ secrets.BUMP_TOKEN }}
