@@ -27,7 +27,7 @@ jobs:
       EMSDK_VERSION: "6.0.11"        # Strata's (its docs/WEB.md)
       PLAYWRIGHT_VERSION: "1.61.1"   # pins Chromium, hence SwiftShader
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install CMake and Ninja
         run: |
@@ -35,14 +35,14 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cmake ninja-build
           cmake --version
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.8.13"
 
       # JPL data is fetched at build time, never committed (DATA_SOURCES.md),
       # with the same caches as ci.yml.
       - name: Cache NAIF kernels
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/kernels
           key: naif-kernels-${{ hashFiles('data/kernels.sha256') }}
@@ -53,7 +53,7 @@ jobs:
           uv run --python 3.12 tools/fetch_data.py plan > build/jpl-query-plan.json
 
       - name: Cache JPL API responses
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/raw
           key: jpl-raw-${{ hashFiles('build/jpl-query-plan.json') }}
@@ -109,7 +109,7 @@ jobs:
 
       - name: Upload smoke screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: web-smoke
           path: smoke-out/

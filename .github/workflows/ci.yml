@@ -24,7 +24,7 @@ jobs:
     name: Data, ephemeris tests, render smoke test
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install build and llvmpipe dependencies
         run: |
@@ -34,12 +34,12 @@ jobs:
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
           cmake --version
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.8.13"
 
       - name: Cache NAIF kernels
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/kernels
           key: naif-kernels-${{ hashFiles('data/kernels.sha256') }}
@@ -54,7 +54,7 @@ jobs:
           uv run --python 3.12 tools/fetch_data.py plan > build/jpl-query-plan.json
 
       - name: Cache JPL API responses
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/raw
           key: jpl-raw-${{ hashFiles('build/jpl-query-plan.json') }}
@@ -81,14 +81,14 @@ jobs:
           build/orrery --date 2026-10-18 --export-usda build/check.usda
           uv run --python 3.12 --with usd-core==25.8 tests/check_usda.py build/check.usda
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: data-manifest
           path: data/catalog/manifest.json
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: smoke-frames
