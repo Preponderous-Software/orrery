@@ -85,7 +85,7 @@ jobs:
           fi
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.resolve.outputs.ref }}
 
@@ -118,7 +118,7 @@ jobs:
       __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/50_mesa.json
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.meta.outputs.ref }}
 
@@ -162,12 +162,12 @@ jobs:
       # is not asked again for what CI already holds: the kernels and the API
       # responses are restored from the same caches the CI workflow keeps,
       # into the package, and removed again before it is archived.
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.8.13"
 
       - name: Cache NAIF kernels
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/kernels
           key: naif-kernels-${{ hashFiles('data/kernels.sha256') }}
@@ -176,7 +176,7 @@ jobs:
         run: uv run --python 3.12 tools/fetch_data.py plan > build/jpl-query-plan.json
 
       - name: Cache JPL API responses
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/raw
           key: jpl-raw-${{ hashFiles('build/jpl-query-plan.json') }}
@@ -212,14 +212,14 @@ jobs:
 
       - name: Upload the smoke frames
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-smoke-linux
           path: ${{ runner.temp }}/smoke
           if-no-files-found: ignore
 
       - name: Upload the package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Orrery-${{ env.VERSION }}-linux-x64
           path: |
@@ -238,7 +238,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.meta.outputs.ref }}
 
@@ -288,7 +288,7 @@ jobs:
           Get-ChildItem dist
 
       - name: Upload the package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Orrery-${{ env.VERSION }}-win-x64
           path: |
@@ -309,7 +309,7 @@ jobs:
       TAG: ${{ needs.meta.outputs.tag }}
     steps:
       - name: Download the packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
