@@ -7,3 +7,8 @@ web/strata-kit/LICENSE               strata:LICENSE
 # for Strata's v0.10+ loader, which may hand the factory instantiateWasm.
 web/strata-boot.js                   Preponderous-Software/orrery@88d90ec65bd16bac63dbd23034d9b9267afca704:web/strata-boot.js
 web/strata_page.cmake                Preponderous-Software/orrery@88d90ec65bd16bac63dbd23034d9b9267afca704:web/strata_page.cmake
+# The vendoring script and its CI check (Strata's web/kit/, strata#139), pinned
+# on their own until a Strata release carries them; a later pin move to such a
+# release re-pins them to strata: when they are unchanged there.
+web/strata-kit/update.sh             Preponderous-Software/strata@75694929d52f063e96753de5bddec32f2835e8be:web/kit/update.sh
+tools/check-strata-web.sh            Preponderous-Software/strata@75694929d52f063e96753de5bddec32f2835e8be:web/kit/check-strata-web.sh
