@@ -13,17 +13,14 @@
 // loads saved records), starts one in the ship, and Abandon ends it.
 // Screenshots go to OUT_DIR.
 // --phone uses Playwright's iPhone 13 profile (touch, 390x664, DPR 3).
+//
+// The harness (the command line, Chromium, page-error capture, opening the
+// page and the status) is the Strata web kit's smoke/, vendored in
+// web/strata-kit/smoke/ (web/strata-kit/SOURCES). The checks, their words and
+// the loading shell's checks are orrery's own.
 const fs = require('fs');
 const path = require('path');
-const { chromium, devices } = require('playwright');
-
-const [url, out, ...flags] = process.argv.slice(2);
-if (!url || !out) {
-  console.error('usage: node web/smoke/smoke.cjs URL OUT_DIR [--phone]');
-  process.exit(2);
-}
-const phone = flags.includes('--phone');
-fs.mkdirSync(out, { recursive: true });
+const { startSmoke } = require('../strata-kit/smoke/service.cjs');
 
 function check(ok, what) {
   if (!ok) throw new Error('FAIL: ' + what);
@@ -49,7 +46,7 @@ async function litFraction(page, png) {
 }
 
 async function shot(page, name) {
-  const file = path.join(out, name + '.png');
+  const file = smoke.pathFor(name + '.png');
   // A clipped page screenshot: an element screenshot waits for the element to
   // be "stable" across animation frames, which a busy WebGL page may never be.
   const box = await page.locator('canvas#canvas').boundingBox();
@@ -69,25 +66,27 @@ async function shot(page, name) {
   return png;
 }
 
+let smoke;
+
 (async () => {
-  const browser = await chromium.launch({
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  smoke = await startSmoke({
+    playwright: require('playwright'),
+    game: 'orrery',
+    usage: 'usage: node web/smoke/smoke.cjs URL OUT_DIR [--phone]',
+    chromiumArgs: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    userAgentTag: null,                                // Playwright's own user agent
+    consoleErrorPrefix: '',                            // console errors as they are
+    readyPredicate: () => window.orreryReady === true,
+    readyTimeoutMs: 120000,
+    statusParse: (s) => s,                             // window.orrery.status() is an object
   });
-  const context = await browser.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1280, height: 800 } });
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-    if (process.env.ORRERY_SMOKE_VERBOSE) console.log('page: ' + m.text());
-  });
+  const { page, context, phone, outDir: out, errors, status } = smoke;
+  if (process.env.ORRERY_SMOKE_VERBOSE) page.on('console', (m) => console.log('page: ' + m.text()));
   try {
     // 'commit': the page's main loop keeps the load event from ever mattering.
-    await page.goto(url, { waitUntil: 'commit' });
-    await page.waitForFunction(() => window.orreryReady === true, null, { timeout: 120000 });
+    await smoke.open();
     await page.waitForFunction(() => { const r = document.querySelector('.sk-loader'); return r && r.hidden; }, null, { timeout: 10000 });
     check(await page.evaluate(() => StrataLoader.state === 'done'), 'the loading shell showed and is gone');
-    const status = () => page.evaluate(() => window.orrery.status());
     await page.waitForFunction(() => window.orrery.status().frames > 5, null, { timeout: 60000 });
 
     // Frame rate: frames counted by the C++ loop over three seconds.
@@ -278,8 +277,7 @@ async function shot(page, name) {
     // Without WebGL 2 the loading shell shows the trailer (or its still) and
     // says why, and the engine never downloads.
     {
-      const bare = await browser.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1280, height: 800 } });
-      await bare.addInitScript(() => {
+      const bare = await smoke.browser.newContext(() => {
         const get = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (t, o) { return t === 'webgl2' ? null : get.call(this, t, o); };
       });
@@ -298,7 +296,7 @@ async function shot(page, name) {
       p2.on('requestfailed', (r) => { if (wasmStarted.has(r)) wasmCancelled.add(r); });
       const wasmFinished = new Set();
       p2.on('requestfinished', (r) => { if (wasmStarted.has(r)) { wasmFinished.add(r); engine.push(r.url() + ' (finished)'); } });
-      await p2.goto(url, { waitUntil: 'commit' });
+      await p2.goto(smoke.url, { waitUntil: 'commit' });
       await p2.waitForFunction(() => window.StrataLoader && StrataLoader.state === 'fallback', null, { timeout: 30000 });
       const fb = await p2.evaluate(() => {
         const r = document.querySelector('.sk-loader');
@@ -321,6 +319,6 @@ async function shot(page, name) {
     await page.screenshot({ path: path.join(out, 'failure.png') }).catch(() => {});
     process.exitCode = 1;
   } finally {
-    await browser.close();
+    await smoke.browser.close();
   }
 })();
