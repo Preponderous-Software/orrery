@@ -108,7 +108,27 @@ int usage() {
     return 2;
 }
 
-bool parse(int argc, char** argv, Args& a) {
+// Parses a whole argument as a finite number; anything else (text, trailing characters) is an error
+// that names the option, rather than the 0 atof would give.
+double number(const std::string& option, const std::string& s) {
+    char* end = nullptr;
+    const double v = std::strtod(s.c_str(), &end);
+    if (s.empty() || *end != '\0' || !std::isfinite(v))
+        throw std::runtime_error(option + " needs a number, not '" + s + "'");
+    return v;
+}
+
+int integer(const std::string& option, const std::string& s) {
+    char* end = nullptr;
+    const long v = std::strtol(s.c_str(), &end, 10);
+    if (s.empty() || *end != '\0' || v < -1000000000L || v > 1000000000L)
+        throw std::runtime_error(option + " needs a whole number, not '" + s + "'");
+    return static_cast<int>(v);
+}
+
+// Fills `a` from the command line. Throws std::invalid_argument for --help, and std::runtime_error
+// naming the option and the fix for anything it cannot accept.
+void parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; ++i) {
         const std::string k = argv[i];
         auto val = [&]() -> std::string {
@@ -117,26 +137,30 @@ bool parse(int argc, char** argv, Args& a) {
         };
         if (k == "--help" || k == "-h") throw std::invalid_argument("help");
         if (k == "--data") a.data = val();
-        else if (k == "--date") a.date = val();
-        else if (k == "--focus") a.focus = val();
+        else if (k == "--date") {
+            a.date = val();
+            CalendarDate c;
+            if (!parseIsoDate(a.date, c))
+                throw std::runtime_error("bad --date '" + a.date + "' (YYYY-MM-DD[THH:MM[:SS]], UTC)");
+        } else if (k == "--focus") a.focus = val();
         else if (k == "--mode") {
             const std::string m = val();
             if (m == "true") a.mode = ScaleMode::True;
             else if (m == "compressed") a.mode = ScaleMode::Compressed;
-            else return false;
-        } else if (k == "--enlarge") a.enlarge = std::atof(val().c_str());
-        else if (k == "--rate") a.rate = std::atof(val().c_str());
+            else throw std::runtime_error("--mode must be 'true' or 'compressed', not '" + m + "'");
+        } else if (k == "--enlarge") a.enlarge = number(k, val());
+        else if (k == "--rate") a.rate = number(k, val());
         else if (k == "--headless") a.headless = true;
-        else if (k == "--width") a.width = std::atoi(val().c_str());
-        else if (k == "--height") a.height = std::atoi(val().c_str());
+        else if (k == "--width") a.width = integer(k, val());
+        else if (k == "--height") a.height = integer(k, val());
         else if (k == "--screenshot") a.screenshot = val();
         else if (k == "--frames") a.framesDir = val();
-        else if (k == "--count") a.count = std::atoi(val().c_str());
-        else if (k == "--step") a.step = std::atof(val().c_str());
-        else if (k == "--yaw-step") a.yawStep = std::atof(val().c_str());
-        else if (k == "--yaw") a.yaw = std::atof(val().c_str());
-        else if (k == "--pitch") a.pitch = std::atof(val().c_str());
-        else if (k == "--distance-au") a.distanceAu = std::atof(val().c_str());
+        else if (k == "--count") a.count = integer(k, val());
+        else if (k == "--step") a.step = number(k, val());
+        else if (k == "--yaw-step") a.yawStep = number(k, val());
+        else if (k == "--yaw") a.yaw = number(k, val());
+        else if (k == "--pitch") a.pitch = number(k, val());
+        else if (k == "--distance-au") a.distanceAu = number(k, val());
         else if (k == "--export-usda") a.usda = val();
         else if (k == "--smoke-test") { a.smokeDir = val(); a.headless = true; }
         else if (k == "--no-labels") a.labels = false;
@@ -149,15 +173,18 @@ bool parse(int argc, char** argv, Args& a) {
         else if (k == "--target") a.target = val();
         else if (k == "--autopilot") a.autopilot = true;
         else if (k == "--land") a.land = true;
-        else if (k == "--altitude") a.altitudeKm = std::atof(val().c_str());
-        else if (k == "--fuel") a.fuel = std::atof(val().c_str());
-        else if (k == "--drive") a.drive = std::atoi(val().c_str());
-        else if (k == "--throttle") a.throttle = std::atof(val().c_str());
+        else if (k == "--altitude") a.altitudeKm = number(k, val());
+        else if (k == "--fuel") a.fuel = number(k, val());
+        else if (k == "--drive") a.drive = integer(k, val());
+        else if (k == "--throttle") a.throttle = number(k, val());
         else if (k == "--mission") a.mission = val();
         else if (k == "--missions") a.missionsPanel = true;
-        else return false;
+        else throw std::runtime_error("unknown option '" + k + "' (orrery --help lists them)");
     }
-    return a.width > 0 && a.height > 0 && a.enlarge >= 1 && a.drive >= 1 && a.drive <= kDriveTierCount;
+    if (a.width <= 0 || a.height <= 0) throw std::runtime_error("--width and --height must be positive");
+    if (a.enlarge < 1) throw std::runtime_error("--enlarge must be at least 1");
+    if (a.drive < 1 || a.drive > kDriveTierCount)
+        throw std::runtime_error("--drive must be 1-" + std::to_string(kDriveTierCount));
 }
 
 const char* touchdownName(Touchdown::Grade g) {
@@ -890,12 +917,12 @@ int main(int argc, char** argv) {
     auto world = std::make_unique<World>();
     Args& args = world->args;
     try {
-        if (!parse(argc, argv, args)) return usage();
+        parse(argc, argv, args);
     } catch (const std::invalid_argument&) {
         usage();
         return 0;
     } catch (const std::exception& e) {
-        std::fprintf(stderr, "%s\n", e.what());
+        std::fprintf(stderr, "orrery: %s\n", e.what());
         return usage();
     }
 

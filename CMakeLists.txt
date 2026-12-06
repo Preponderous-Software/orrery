@@ -195,5 +195,22 @@ if(ORRERY_WITH_STRATA)
              --width 160 --height 90 --frames "${CMAKE_CURRENT_BINARY_DIR}/glide_to_earth" --count 1200 --step 0)
     set_tests_properties(glide_to_earth PROPERTIES PASS_REGULAR_EXPRESSION "touchdown soft on Earth, hottest 0%")
     set_tests_properties(land_through_air PROPERTIES PASS_REGULAR_EXPRESSION "touchdown soft on Earth, hottest [1-4]?[0-9]%, fuel [0-9]+%, 0 labels")
+    # A command line the app cannot accept names what is wrong, prints the usage line and exits
+    # non-zero before any data is loaded (so these need neither the JPL data nor a GL context).
+    foreach(c "unknown_option|unknown option '--bogus'|--bogus"
+              "bad_mode|--mode must be 'true' or 'compressed', not 'scaled'|--mode;scaled"
+              "bad_number|--enlarge needs a number, not '5x'|--enlarge;5x"
+              "bad_whole_number|--count needs a whole number, not '2.5'|--count;2.5"
+              "bad_drive|--drive must be 1-[0-9]+|--drive;9"
+              "bad_size|--width and --height must be positive|--width;0"
+              "missing_value|--date needs a value|--date"
+              "bad_date|bad --date '2026-02-30'|--date;2026-02-30")
+      string(REPLACE "|" ";" parts "${c}")
+      list(GET parts 0 name)
+      list(GET parts 1 message)
+      list(SUBLIST parts 2 -1 cli_args)
+      add_test(NAME cli_${name} COMMAND orrery ${cli_args})
+      set_tests_properties(cli_${name} PROPERTIES PASS_REGULAR_EXPRESSION "orrery: ${message}.*usage: orrery")
+    endforeach()
   endif()
 endif()
