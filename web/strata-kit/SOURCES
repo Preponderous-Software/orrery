@@ -7,6 +7,17 @@ web/strata-kit/LICENSE               strata:LICENSE
 # for Strata's v0.10+ loader, which may hand the factory instantiateWasm.
 web/strata-boot.js                   Preponderous-Software/orrery@88d90ec65bd16bac63dbd23034d9b9267afca704:web/strata-boot.js
 web/strata_page.cmake                Preponderous-Software/orrery@88d90ec65bd16bac63dbd23034d9b9267afca704:web/strata_page.cmake
+# The browser smoke harness web/smoke/smoke.cjs runs on (Strata's web kit smoke/,
+# strata#135, with the options orrery's checks need from strata#142): the
+# runtime files service.cjs requires.
+web/strata-kit/smoke/service.cjs                             Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/service.cjs
+web/strata-kit/smoke/core/args.cjs                           Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/core/args.cjs
+web/strata-kit/smoke/core/png.cjs                            Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/core/png.cjs
+web/strata-kit/smoke/core/poll.cjs                           Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/core/poll.cjs
+web/strata-kit/smoke/checks/loader.cjs                       Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/checks/loader.cjs
+web/strata-kit/smoke/adapters/playwright-browser.cjs         Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/adapters/playwright-browser.cjs
+web/strata-kit/smoke/adapters/fs-artifacts.cjs               Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/adapters/fs-artifacts.cjs
+web/strata-kit/smoke/adapters/playwright-loader-probe.cjs    Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/adapters/playwright-loader-probe.cjs
 # The vendoring script and its CI check (Strata's web/kit/, strata#139), pinned
 # on their own until a Strata release carries them; a later pin move to such a
 # release re-pins them to strata: when they are unchanged there.
