@@ -10,16 +10,16 @@ web/strata_page.cmake                Preponderous-Software/orrery@88d90ec65bd16b
 # The browser smoke harness web/smoke/smoke.cjs runs on (Strata's web kit smoke/,
 # strata#135, with the options orrery's checks need from strata#142): the
 # runtime files service.cjs requires.
-web/strata-kit/smoke/service.cjs                             Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/service.cjs
-web/strata-kit/smoke/core/args.cjs                           Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/core/args.cjs
-web/strata-kit/smoke/core/png.cjs                            Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/core/png.cjs
-web/strata-kit/smoke/core/poll.cjs                           Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/core/poll.cjs
-web/strata-kit/smoke/checks/loader.cjs                       Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/checks/loader.cjs
-web/strata-kit/smoke/adapters/playwright-browser.cjs         Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/adapters/playwright-browser.cjs
-web/strata-kit/smoke/adapters/fs-artifacts.cjs               Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/adapters/fs-artifacts.cjs
-web/strata-kit/smoke/adapters/playwright-loader-probe.cjs    Preponderous-Software/strata@8d3d9d5de561cd46f9aaf4937effa87827081685:web/kit/smoke/adapters/playwright-loader-probe.cjs
+web/strata-kit/smoke/service.cjs                             strata:web/kit/smoke/service.cjs
+web/strata-kit/smoke/core/args.cjs                           strata:web/kit/smoke/core/args.cjs
+web/strata-kit/smoke/core/png.cjs                            strata:web/kit/smoke/core/png.cjs
+web/strata-kit/smoke/core/poll.cjs                           strata:web/kit/smoke/core/poll.cjs
+web/strata-kit/smoke/checks/loader.cjs                       strata:web/kit/smoke/checks/loader.cjs
+web/strata-kit/smoke/adapters/playwright-browser.cjs         strata:web/kit/smoke/adapters/playwright-browser.cjs
+web/strata-kit/smoke/adapters/fs-artifacts.cjs               strata:web/kit/smoke/adapters/fs-artifacts.cjs
+web/strata-kit/smoke/adapters/playwright-loader-probe.cjs    strata:web/kit/smoke/adapters/playwright-loader-probe.cjs
 # The vendoring script and its CI check (Strata's web/kit/, strata#139), pinned
 # on their own until a Strata release carries them; a later pin move to such a
 # release re-pins them to strata: when they are unchanged there.
-web/strata-kit/update.sh             Preponderous-Software/strata@75694929d52f063e96753de5bddec32f2835e8be:web/kit/update.sh
-tools/check-strata-web.sh            Preponderous-Software/strata@75694929d52f063e96753de5bddec32f2835e8be:web/kit/check-strata-web.sh
+web/strata-kit/update.sh             strata:web/kit/update.sh
+tools/check-strata-web.sh            strata:web/kit/check-strata-web.sh
