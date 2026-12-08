@@ -18,6 +18,7 @@ constexpr double kLandingFinalKmPerS = 0.03; // the landing autopilot's speed at
 constexpr double kClimbRadii = 0.5;          // from a surface, autopilot climbs this many radii first
 constexpr double kLiftOffDot = 0.1;          // landed, the nose must point this far up to lift off
 constexpr double kCrashRadii = 0.25;         // a crashed ship is put back this many radii above the surface
+constexpr double kOrbitSeconds = 90;         // orbit hold: one circuit of the target takes this long (a game value, not the body's gravity)
 constexpr double kAvoidMargin = 0.3;         // autopilot passes a body in its way this many radii (plus its air) clear of the surface
 constexpr double kAutopilotHeat = 0.6;       // in air, autopilot (and a glide) flies at this fraction of the burn speed (heat ~0.2)
 
@@ -51,6 +52,8 @@ void Ship::place(const Vec3& p, const Vec3& fwd) {
     speed = 0;
     throttle_ = 0;
     autopilot_ = false;
+    orbitAfter_ = false;
+    orbiting_ = false;
     size_ = 0;
     anchor_ = -1;
     arrived_ = -1;
@@ -88,6 +91,21 @@ void Ship::setThrottle(double throttle) { throttle_ = std::clamp(throttle, -0.25
 
 bool Ship::engageAutopilot(bool on) {
     autopilot_ = on && target_ >= 0;
+    orbitAfter_ = false;
+    orbiting_ = false;
+    landing_ = false;
+    climbFrom_ = autopilot_ ? landed_ : -1;
+    if (autopilot_) arrived_ = -1;
+    return autopilot_;
+}
+
+// Orbit hold: the target autopilot, but on arriving the ship does not stop: it
+// circles the target at that distance until the stick, the throttle, all stop,
+// the autopilot or the landing autopilot takes over.
+bool Ship::engageOrbit(bool on) {
+    orbiting_ = false;
+    autopilot_ = on && target_ >= 0 && target_ != landed_;
+    orbitAfter_ = autopilot_;
     landing_ = false;
     climbFrom_ = autopilot_ ? landed_ : -1;
     if (autopilot_) arrived_ = -1;
@@ -95,6 +113,8 @@ bool Ship::engageAutopilot(bool on) {
 }
 
 bool Ship::engageLanding(bool on) {
+    orbitAfter_ = false;
+    orbiting_ = false;
     autopilot_ = on && target_ >= 0 && target_ != landed_;
     landing_ = autopilot_;
     climbFrom_ = autopilot_ ? landed_ : -1;
@@ -201,7 +221,11 @@ void Ship::step(double dt, const FlightControls& c, const std::vector<FlightBody
     ride(bodies);
     if (dt > 0) {
         const bool manual = c.throttleRate != 0 || c.pitch != 0 || c.yaw != 0 || c.roll != 0;
-        if (manual) autopilot_ = false;
+        if (manual) {
+            autopilot_ = false;
+            orbitAfter_ = false;
+            orbiting_ = false;
+        }
         turn(c.pitch, c.yaw, c.roll);
         throttle_ = std::clamp(throttle_ + c.throttleRate * dt, -0.25, 1.0);
     }
@@ -261,10 +285,19 @@ void Ship::fly(double dt, const std::vector<FlightBody>& bodies) {
             tier_ = tier;
             throttle_ = std::min(desired / topSpeed(), 1.0);
         } else if (dist - standoff(t) <= 0.03 * standoff(t)) {
-            speed = 0;
             throttle_ = 0;
             autopilot_ = false;
-            arrived_ = target_;
+            if (orbitAfter_) {  // keep going, round the target in the plane the ship's up lies in
+                const Vec3 out = normalize(position - t.centre);
+                const Vec3 side = up - out * dot(up, out);
+                orbitAxis_ = length(side) > 1e-9 ? normalize(side) : normalize(cross(out, forward));
+                orbitRadius_ = dist;
+                orbiting_ = true;
+                orbitAfter_ = false;
+            } else {
+                speed = 0;
+                arrived_ = target_;
+            }
         } else {
             const double desired = std::min(kAutopilotApproach * (dist - standoff(t)) * aligned, cool);
             int tier = 0;
@@ -272,6 +305,22 @@ void Ship::fly(double dt, const std::vector<FlightBody>& bodies) {
             tier_ = tier;
             throttle_ = std::min(desired / topSpeed(), 1.0);
         }
+    }
+
+    // ---- orbit hold: on a circle round the target, nose along the way round, no drive
+    if (orbiting_ && (target_ < 0 || target_ >= n || !bodies[static_cast<size_t>(target_)].present || landed_ >= 0)) orbiting_ = false;
+    if (orbiting_) {
+        const FlightBody& t = bodies[static_cast<size_t>(target_)];
+        Vec3 rel = position - t.centre;
+        if (dt > 0) rel = rotate(rel, orbitAxis_, 2 * kPi / kOrbitSeconds * dt);
+        rel = normalize(rel) * orbitRadius_;
+        position = t.centre + rel;
+        forward = normalize(cross(orbitAxis_, rel));
+        up = orbitAxis_;
+        throttle_ = 0;
+        speed = orbitRadius_ * 2 * kPi / kOrbitSeconds;
+        look(dt, bodies, forward * speed);
+        return;
     }
 
     // ---- the air the ship is in, if any
@@ -378,7 +427,12 @@ void Ship::fly(double dt, const std::vector<FlightBody>& bodies) {
         touchdown_ = {};
     }
 
-    // ---- what the ship sees, and its size
+    look(dt, bodies, velocity);
+}
+
+// What the ship sees, and its size, after a move at `velocity`.
+void Ship::look(double dt, const std::vector<FlightBody>& bodies, const Vec3& velocity) {
+    const int n = static_cast<int>(bodies.size());
     nearest_ = -1;
     altitude_ = 1e308;
     for (int i = 0; i < n; ++i) {

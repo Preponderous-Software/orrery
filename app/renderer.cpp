@@ -984,16 +984,20 @@ void Renderer::flightHud(const SystemState& state, const CameraState& cam, const
     // What is happening: autopilot, mass lock, touchdown, arrived.
     auto name = [&](int i) { return bodies[static_cast<size_t>(i)].name; };
     x = 10;
-    if (ship.autopilot()) put((ship.landing() ? "LANDING on " : "AUTOPILOT to ") + name(ship.target()), kGo, big);
+    if (ship.orbiting()) {
+        put("ORBIT of " + name(ship.target()), kGo, big);
+    } else if (ship.autopilot()) {
+        put((ship.landing() ? "LANDING on " : ship.orbitHold() ? "ORBIT: flying to " : "AUTOPILOT to ") + name(ship.target()), kGo, big);
+    }
     const Touchdown& td = ship.touchdown();
     if (ship.fuel() <= 0 && ship.landed() < 0) {
         put(ship.gliding() ? "OUT OF FUEL: gliding down. R or Tow calls a tow" : "OUT OF FUEL: R or Tow calls a tow", kAlarm,
             big);
     } else if (ship.heat() >= 0.75) {
-        if (ship.autopilot()) put("   ", kDim, big);
+        if (ship.autopilot() || ship.orbiting()) put("   ", kDim, big);
         put("HOT: slow down or burn up", kAlarm, big);
     } else if (ship.massLock() >= 0) {
-        if (ship.autopilot()) put("   ", kDim, big);
+        if (ship.autopilot() || ship.orbiting()) put("   ", kDim, big);
         put("MASS LOCK: " + name(ship.massLock()) + " holds the drive", kWarn, big);
     } else if (td.grade == Touchdown::Soft) {
         put("LANDED on " + name(td.body) + "  " + verticalText(td.impactKmPerS), kGo, big);
@@ -1133,7 +1137,7 @@ void Renderer::hud(const SystemState& state, const CameraState& cam, const ViewO
     if (view.keyHints) {
         text(10, static_cast<float>(height) - 14 - small, small, kDim,
              view.ship ? "W/S throttle   wheel drive   drag/arrows/A D steer   Q/E roll   Tab target   T autopilot   "
-                         "G land   Z stop   C view   V leave"
+                         "F orbit   G land   Z stop   C view   V leave"
                        : "H help   Tab next body   M scale mode   Space pause   V ship   I missions");
     }
 
@@ -1146,7 +1150,7 @@ void Renderer::hud(const SystemState& state, const CameraState& cam, const ViewO
             "Home         the Sun",
             "Left drag    orbit the focus          Wheel, PgUp/PgDn  zoom",
             "F            free flight: WASD move, Q/E down/up, drag to look",
-            "V            ship: W/S throttle, wheel drive tier, T autopilot, G land, R tow",
+            "V            ship: W/S throttle, wheel drive tier, T autopilot, F orbit, G land, R tow",
             "I            missions: 1-9, 0, - start one; Backspace abandons",
             "M            TRUE / COMPRESSED scale",
             "[ ]          body enlargement (TRUE mode)",

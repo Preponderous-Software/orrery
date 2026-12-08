@@ -605,7 +605,7 @@ struct Interactive {
                 case kC: view.cockpit = !view.cockpit; return;
                 case kPageUp: drive(1); return;
                 case kPageDown: drive(-1); return;
-                case kF: return;
+                case kF: w->ship.engageOrbit(!w->ship.orbitHold()); return;
                 default: break;
             }
         }
@@ -783,7 +783,7 @@ struct Interactive {
                       "\"labels\":%s,\"orbits\":%s,\"help\":%s,\"firstDate\":\"%s\",\"lastDate\":\"%s\","
                       "\"ship\":%s,\"drive\":\"%s\",\"throttle\":%.3f,\"speed\":%.6g,\"autopilot\":%s,"
                       "\"cockpit\":%s,\"shipTriangles\":%d,\"stickX\":%.3f,\"stickY\":%.3f,"
-                      "\"landing\":%s,\"landed\":%d,\"touchdown\":\"%s\",\"impact\":%.6g,\"heat\":%.3f,\"air\":%d,\"fuel\":%.4f,"
+                      "\"landing\":%s,\"landed\":%d,\"touchdown\":\"%s\",\"impact\":%.6g,\"heat\":%.3f,\"air\":%d,\"fuel\":%.4f,\"orbit\":%s,"
                       "\"missionList\":%s,\"mission\":\"%s\",\"missionDone\":%d,\"missionGoals\":%d,"
                       "\"missionSeconds\":%.3f,\"missionComplete\":%s,\"newBest\":%s,\"recordsVersion\":%d}",
                       frames, w->cam.focus, b.name.c_str(), w->cam.freeFly ? "true" : "false",
@@ -798,7 +798,7 @@ struct Interactive {
                       kDriveTiers[ship.tier()].name, ship.throttle(), ship.speed, ship.autopilot() ? "true" : "false",
                       w->view.cockpit ? "true" : "false", report.shipTriangles, stickX, stickY,
                       ship.landing() ? "true" : "false", ship.landed(), touchdownName(ship.touchdown().grade),
-                      ship.touchdown().impactKmPerS, ship.heat(), ship.air(), ship.fuel(), w->panel ? "true" : "false",
+                      ship.touchdown().impactKmPerS, ship.heat(), ship.air(), ship.fuel(), ship.orbitHold() ? "true" : "false", w->panel ? "true" : "false",
                       run.mission() ? run.mission()->id.c_str() : "", run.mission() ? run.goalsDone() : 0,
                       run.mission() ? run.goalCount() : 0, run.seconds(), run.complete() ? "true" : "false",
                       w->newBest ? "true" : "false", w->records.version());

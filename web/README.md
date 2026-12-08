@@ -23,7 +23,7 @@ either on a push to `main` when the repository variable `ARCADE_ENABLED` is
   - **Ship** in the toolbar boards the ship (`V`). On a touch screen its controls show over the canvas:
     - a thumb stick on the left steers (pitch and yaw) while it is held off centre, gently near the centre, and springs back when let go.
     - a throttle lever on the right runs from 25% reverse at the bottom to full at the top, with a detent at zero, and stays where it is left. Moving it takes control back from the autopilot.
-    - buttons above the lever: drive tier up and down, autopilot, roll left and right (held), land on the target, stop, the cockpit view and exit.
+    - buttons above the lever: drive tier up and down, autopilot, orbit, roll left and right (held), land on the target, stop, the cockpit view and exit.
 
     On a desktop these are hidden, and the keyboard and mouse fly the ship. The **Joystick** toolbar toggle shows them, for a touchscreen laptop for example; the browser remembers the choice. Dragging the canvas also steers, and in the ship the wheel steps the drive tier instead of zooming.
 

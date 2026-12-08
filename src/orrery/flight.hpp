@@ -107,15 +107,23 @@ public:
     void setTier(int tier);
     void setThrottle(double throttle);  // -0.25..1
     double topSpeed() const { return kDriveTiers[tier_].topKmPerS; }
-    void allStop() { throttle_ = 0; autopilot_ = false; }
+    void allStop() { throttle_ = 0; autopilot_ = false; orbitAfter_ = false; orbiting_ = false; }
     // Autopilot flies to the target and stops at a few radii from it; from a
     // surface it first climbs straight up.
-    void setTarget(int body) { target_ = body; if (body < 0) autopilot_ = false; }
+    void setTarget(int body) {
+        if (body != target_) { orbitAfter_ = false; orbiting_ = false; }
+        target_ = body;
+        if (body < 0) autopilot_ = false;
+    }
     bool engageAutopilot(bool on);
     // Landing autopilot: flies to the target and sets down on it softly. A
     // target with no solid surface gets the plain autopilot's standoff instead.
     // In air, either autopilot keeps to a speed that stays cool (kAutopilotHeat).
     bool engageLanding(bool on);
+    // Orbit hold: flies to the target as the autopilot does, then circles it at
+    // that distance (one circuit in 90 s, whatever the body's gravity) instead of
+    // stopping. Any control input, all stop or either autopilot ends it.
+    bool engageOrbit(bool on);
 
     Vec3 position;
     Vec3 forward{1, 0, 0};
@@ -127,6 +135,8 @@ public:
     int target() const { return target_; }
     bool autopilot() const { return autopilot_; }
     bool landing() const { return autopilot_ && landing_; }
+    bool orbiting() const { return orbiting_; }  // circling the target
+    bool orbitHold() const { return orbiting_ || (autopilot_ && orbitAfter_); }  // flying to orbit, or in it
     // The ship's length in drawn km. It follows the distance to the nearest
     // surface, so the ship and its camera fit at every scale.
     double size() const { return size_; }
@@ -158,6 +168,7 @@ private:
     Vec3 steerAround(const Vec3& want, double dist, const std::vector<FlightBody>& bodies) const;
     void turn(double pitch, double yaw, double roll);
     void fly(double dt, const std::vector<FlightBody>& bodies);
+    void look(double dt, const std::vector<FlightBody>& bodies, const Vec3& velocity);
     void contact(int body, const FlightBody& b, const Vec3& out, const Vec3& velocity);
     void burnUp(int body, const FlightBody& b, double speedKmPerS);
     double airCap(const std::vector<FlightBody>& bodies) const;
@@ -172,6 +183,9 @@ private:
     int nearest_ = -1;
     double altitude_ = 0;
     bool landing_ = false;
+    bool orbitAfter_ = false, orbiting_ = false;  // orbit hold: heading for the orbit / in it
+    Vec3 orbitAxis_{0, 0, 1};
+    double orbitRadius_ = 0;
     int climbFrom_ = -1;  // autopilot: the surface it is climbing away from
     double climb_ = 0;
     int massLock_ = -1, landed_ = -1, arrived_ = -1;
