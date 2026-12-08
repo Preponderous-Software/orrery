@@ -273,7 +273,7 @@ becomes the target. When a goal is done, the target moves on to the next one.
 
 Further details:
 
-- **Radii, poles and rotation periods** are the IAU WGCCRE 2015 values from NAIF's `pck00011.tpc`. Bodies are drawn as equal-volume spheres. The radii of Eris, Haumea and Makemake come from stellar-occultation papers.
+- **Radii, poles and rotation periods** are the IAU WGCCRE 2015 values from NAIF's `pck00011.tpc`. Bodies are drawn as equal-volume spheres, except the giants (Jupiter, Saturn, Uranus, Neptune), which are drawn as oblate spheroids from the IAU equatorial and polar radii (same volume, so the radius shown is unchanged). The radii of Eris, Haumea and Makemake come from stellar-occultation papers.
 - **Surfaces and rotation:** the Sun, the eight planets and the Moon carry planet maps (Solar System Scope, CC BY 4.0; artistic composites based on NASA data, see [DATA_SOURCES.md](DATA_SOURCES.md#planet-maps)). Each map turns about the body's IAU pole at its IAU sidereal rate, so axial tilt and the time of day on Earth are real. Every other body is a plain hand-picked tint.
 - **Orbits** are drawn as the current osculating ellipse of each planet, dwarf planet and comet. The focused planet's moons get their ellipses too.
 - **Lighting:** the Sun is the only light, a point light at its position. Night sides are dark except for a faint ambient term.
@@ -377,7 +377,7 @@ it directly; CI checks it with OpenUSD (`usd-core`).
   - The Sun, the planets and the Moon have maps. These are artistic composites, not measured imagery (see [DATA_SOURCES.md](DATA_SOURCES.md#planet-maps)).
   - Other moons, the dwarf planets, comets and spacecraft are hand-picked tints, not measured data, and they do not visibly rotate.
   - Rotation uses the secular IAU terms only (no nutation or libration series), and gas-giant maps turn with System III rather than with their clouds.
-- **Spheres only.** Bodies are equal-volume spheres. Jupiter's and Saturn's oblateness and Haumea's elongated shape are not drawn. Strata's mesh transforms could now flatten a sphere along its pole; that has not been done.
+- **Mostly spheres.** Only the four giants are drawn flattened (IAU axes, same volume as the sphere). Every other body is an equal-volume sphere, including those with a triaxial IAU figure (Phobos, Deimos, Mimas, Hyperion and others) and Haumea, whose 1,161 × 852 × 513 km axes are in the catalogue but cannot be drawn because the data has no pole to orient them. Earth, Mars and the Moon are flattened by less than 1% and stay spheres. The ship still lands and is lost at the equal-volume radius.
 - **Missing moons.** Moons of dwarf planets other than Charon (Dysnomia, Hiʻiaka, Namaka, MK2) are not included: Horizons has no ephemeris for them. Moons smaller than 100 km (Amalthea, Janus, Larissa and many more) are left out by the size cutoff.
 - **Limited time ranges.**
   - The time range is DE440s's coverage, 1849-12-26 to 2150-01-22.

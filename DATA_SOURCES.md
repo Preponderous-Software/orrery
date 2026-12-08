@@ -124,7 +124,7 @@ NAIF. The orrery is not endorsed by NASA or JPL.
 
 ### IAU WGCCRE 2015 via NAIF `pck00011.tpc`
 
-- **What:** radii (triaxial; the orrery draws the equal-volume sphere), pole right ascension and declination, and prime-meridian angle and rate for the Sun, the planets, the Moon, the catalogued moons, Pluto and Ceres. Only the secular terms are used; the nutation and precession series are ignored.
+- **What:** radii (triaxial `BODYn_RADII`: the catalogue keeps the three semi-axes `axis_a_km`, `axis_b_km`, `axis_c_km` and the equal-volume radius `(a·b·c)^(1/3)`), pole right ascension and declination, and prime-meridian angle and rate for the Sun, the planets, the Moon, the catalogued moons, Pluto and Ceres. Only the secular terms are used; the nutation and precession series are ignored. The renderer draws the equal-volume radius as a sphere, except where the semi-axes differ by at least 1% and the body has a pole to orient them; then the sphere is scaled to a triaxial ellipsoid of the same volume (`drawnShape` in `src/orrery/system.cpp`). In practice that is Jupiter (71,492 × 71,492 × 66,854 km), Saturn (60,268 × 60,268 × 54,364 km), Uranus (25,559 × 25,559 × 24,973 km) and Neptune (24,764 × 24,764 × 24,341 km); the 1% threshold is a display choice, not data.
 - **File:** <https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc>, SHA-256 `3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1`.
 - **Reference:** Archinal, B. A. et al. (2018), *Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2015*, Celest. Mech. Dyn. Astr. 130:22, doi:10.1007/s10569-017-9805-5.
 - **Terms:** NAIF rules, as for DE440s.
@@ -139,7 +139,7 @@ NAIF. The orrery is not endorsed by NASA or JPL.
 | Body | Radius used | Source |
 |---|---|---|
 | Eris | 1,163 km | Sicardy, B. et al. (2011), *A Pluto-like radius and a high albedo for the dwarf planet Eris from an occultation*, Nature 478, 493. Diameter 2,326 ± 12 km. |
-| Haumea | 797.6 km (equal-volume sphere) | Ortiz, J. L. et al. (2017), *The size, shape, density and ring of the dwarf planet Haumea from a stellar occultation*, Nature 550, 219. Semi-axes 1,161 × 852 × 513 km. |
+| Haumea | 797.6 km (equal-volume sphere); the semi-axes are kept in the catalogue as `axis_a_km`, `axis_b_km`, `axis_c_km` but are not drawn (no pole in the data) | Ortiz, J. L. et al. (2017), *The size, shape, density and ring of the dwarf planet Haumea from a stellar occultation*, Nature 550, 219. Semi-axes 1,161 × 852 × 513 km. |
 | Makemake | 732.8 km (geometric mean) | Ortiz, J. L. et al. (2012), *Albedo and atmospheric constraints of dwarf planet Makemake from a stellar occultation*, Nature 491, 566. Projected 1,430 × 1,502 km. |
 
 ### Air
