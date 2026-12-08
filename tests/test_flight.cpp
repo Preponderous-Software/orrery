@@ -371,6 +371,55 @@ int main() {
         CHECK_MSG(dot(normalize(ship.position - start), toTarget) > 0.999999, "left the straight line");
     }
 
+
+    SECTION("orbit hold: flies to the target, then circles it at that distance until told otherwise");
+    {
+        std::vector<FlightBody> bodies = world();
+        const Vec3 mars{-1.5 * kAuKm, 0.2 * kAuKm, 0};
+        bodies.push_back({mars, 3390, 25 * 3390, true, {}, true, {}, 1});
+        Ship ship;
+        ship.place(Vec3{-1.5 * kAuKm + 40 * 3390, 0.2 * kAuKm, 0}, {0, 1, 0});
+        CHECK(!ship.engageOrbit(true) && !ship.orbitHold());  // needs a target
+        ship.setTarget(2);
+        CHECK(ship.engageOrbit(true) && ship.orbitHold() && !ship.orbiting());
+        double t = 0;
+        while (!ship.orbiting() && t < 120) {
+            ship.step(kDt, {}, bodies);
+            t += kDt;
+        }
+        CHECK_MSG(ship.orbiting() && !ship.autopilot(), std::to_string(t) + " s");
+        const double r0 = length(ship.position - mars);
+        CHECK_MSG(std::fabs(r0 - Ship::standoff(bodies[2])) < 0.05 * Ship::standoff(bodies[2]), std::to_string(r0));
+        // One circuit takes 90 s: the distance holds all the way round and the ship comes back.
+        const Vec3 start = ship.position - mars;
+        double worst = 0, backAt = 1e308;
+        for (int i = 0; i < 90 * 60; ++i) {
+            ship.step(kDt, {}, bodies);
+            worst = std::max(worst, std::fabs(length(ship.position - mars) - r0));
+            if (i > 60 && length(ship.position - mars - start) < 0.02 * r0) backAt = std::min(backAt, (i + 1) * kDt);
+            CHECK(orthonormal(ship));
+        }
+        CHECK_MSG(worst < 1e-6 * r0, std::to_string(worst));
+        CHECK_MSG(std::fabs(backAt - 90) < 2, std::to_string(backAt));
+        CHECK(ship.speed > 0 && ship.landed() < 0 && ship.orbiting());
+        // The nose follows the way round: it is level with the planet, not pointing at it.
+        CHECK(std::fabs(dot(ship.forward, normalize(ship.position - mars))) < 1e-6);
+        // The stick ends it; so does the autopilot, and all stop.
+        ship.step(kDt, {0, 0.1, 0, 0}, bodies);
+        CHECK(!ship.orbiting() && !ship.orbitHold());
+        ship.engageOrbit(true);
+        ship.setTarget(2);
+        ship.engageAutopilot(true);
+        CHECK(!ship.orbitHold());
+        ship.engageOrbit(true);
+        ship.allStop();
+        CHECK(!ship.orbitHold());
+        ship.engageOrbit(true);
+        ship.setTarget(1);
+        CHECK(!ship.orbitHold());
+        CHECK(!ship.engageOrbit(false));
+    }
+
     SECTION("the ship is sized to its altitude so it and its camera fit at every scale");
     {
         Ship ship;
