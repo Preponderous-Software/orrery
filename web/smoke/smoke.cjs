@@ -6,7 +6,8 @@
 // coming (it prints the frame rate), that the frame is drawn (bodies, orbits,
 // asteroids and labels, and lit pixels on screen), that a drag orbits the
 // camera, that zooming works (the wheel on the desktop, a two-finger pinch on
-// the phone) and that the toolbar changes the focus. Then it boards the ship
+// the phone) and that the toolbar changes the focus. The first-run hint shows
+// and a drag dismisses it; on the phone the ... button unfolds the date box. Then it boards the ship
 // from the toolbar and flies it with the on-screen controls (the throttle lever,
 // the stick, a drive button, Land and Stop) and leaves again. Last, the
 // Missions sheet: it lists the missions with a best time (loaded as the page
@@ -103,6 +104,7 @@ let smoke;
       `the frame holds the solar system (${b.spheres} spheres, ${b.points} points, ${b.lineVertices} line vertices, ${b.labelCount} labels)`);
     check(b.firstDate <= '1980-01-01' && b.lastDate >= '2069-12-31', `date range ${b.firstDate} .. ${b.lastDate}`);
 
+    check(await page.locator('#hint').isVisible(), 'the first-run hint shows');
     const first = await shot(page, 'overview');
     // The time display moves on every second, so the input checks below run
     // paused: then only the input itself can change the frame.
@@ -135,6 +137,18 @@ let smoke;
     await page.waitForTimeout(300);
     const turned = await shot(page, 'orbited');
     check(!turned.equals(still), 'a drag orbits the camera (the frame changed)');
+    check(!(await page.locator('#hint').isVisible()) && await page.evaluate(() => localStorage.getItem('orrery.hint')) === '1',
+      'the first drag dismisses the hint, and the browser remembers it');
+    if (phone) {
+      check(!(await page.locator('#date').isVisible()), 'on a phone the date box starts folded away');
+      await page.locator('#more').click();
+      check(await page.locator('#date').isVisible() && await page.locator('#orbits').isVisible() && await page.locator('#help').isVisible(),
+        'the ... button brings the date box, Orbits and Help back');
+      await page.locator('#help').click();
+      check(await page.locator('#hint').isVisible(), 'on a touch screen Help shows the hint card');
+      await page.locator('#help').click();
+      await page.locator('#more').click();
+    }
 
     // Zoom: the wheel, or a two-finger pinch outwards.
     const before = await shot(page, 'before-zoom');

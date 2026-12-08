@@ -220,7 +220,7 @@ seconds of flight: `--date 2026-11-24 --focus Moon --enlarge 1 --ship --target M
 | `C` | chase camera / cockpit |
 | `V` | leave the ship |
 
-In the browser, the toolbar's **Ship** button boards the ship. On a touch screen, a thumb stick steers, a throttle lever sets the throttle, and buttons do the rest. On a desktop they are hidden unless the **Joystick** toggle is on ([web/README.md](web/README.md)).
+In the browser, the toolbar's **Ship** button boards the ship. On a touch screen, a thumb stick steers, a throttle lever sets the throttle, and buttons do the rest. On a desktop they are hidden unless the **Joystick** toggle is on. A first-run card explains the gestures, and on a phone the date box, Orbits and Help sit behind the toolbar's **...** button ([web/README.md](web/README.md)).
 
 ## Missions
 

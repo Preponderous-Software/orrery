@@ -59,6 +59,13 @@
   #flight-buttons button { min-width: 46px; min-height: 40px; padding: 0 6px; font-size: 12px;
                            background: rgba(26, 32, 41, 0.72); }
   #flight-buttons button.held { background: var(--button-on); border-color: var(--accent); }
+  /* A phone on its side leaves about 280 px above the toolbar: the controls sit on the bottom edge, and the
+     buttons run in two rows to the left of the lever, so none of them is pushed off the top. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    #stick, #lever { bottom: 12px; }
+    #flight-buttons { grid-template-columns: repeat(5, auto); bottom: 12px;
+                      right: calc(max(16px, env(safe-area-inset-right)) + 64px); align-content: end; }
+  }
   @media (pointer: coarse) { #joystick { display: none; } }
   /* The mission sheet: a panel at the top right, a bottom sheet on a phone. */
   #missions { position: absolute; top: 12px; right: 12px; width: min(420px, calc(100% - 24px));
@@ -74,6 +81,15 @@
                         margin-right: 8px; }
   #mission-list .brief, #mission-list .times { display: block; color: var(--muted); font-size: 13px; }
   #mission-list .times { font-variant-numeric: tabular-nums; }
+  /* First-run hint: how to drive the page, once per browser; Help brings it back on a touch screen. */
+  #hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 1; width: min(440px, calc(100% - 24px));
+          display: flex; gap: 10px; align-items: flex-start; padding: 10px 10px 10px 14px; border-radius: 10px;
+          background: rgba(16, 20, 27, 0.92); border: 1px solid var(--accent); }
+  #hint[hidden] { display: none; }
+  #hint ul { margin: 0; padding: 0; list-style: none; flex: 1 1 auto; }
+  #hint li { padding: 2px 0; }
+  #hint b { color: var(--accent); font-weight: 600; }
+  #more { display: none; }
   #rate { color: var(--muted); min-width: 6.5em; text-align: center; font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) {
     /* Two rows on a phone: the body picker, then time and view. */
@@ -84,7 +100,13 @@
     nav .group:first-child select { flex: 1 1 auto; max-width: none; min-width: 0; }
     nav a { order: 0; margin-left: 4px; font-size: 13px; }
     nav .break { display: block; flex-basis: 100%; height: 0; }
-    .wide, #rate { display: none; }
+    /* The date, Orbits and Keys fold behind a "..." button instead of vanishing. */
+    #rate { display: none; }
+    .wide { display: none; }
+    nav.more .wide { display: inline-flex; }
+    nav.more input.wide { display: block; flex: 1 1 8em; }
+    #more { display: inline-block; }
+    #hint { bottom: 8px; }
     #missions { top: auto; bottom: 0; right: 0; left: 0; width: auto; max-height: 75%;
                 border-radius: 12px 12px 0 0; border-bottom: none; }
   }
@@ -95,6 +117,10 @@
   <canvas id="canvas" tabindex="0" aria-label="The solar system. Drag to orbit, pinch or scroll to zoom."
           oncontextmenu="event.preventDefault()"></canvas>
   <div id="status" hidden></div>
+  <div id="hint" role="note" hidden>
+    <ul id="hint-list"></ul>
+    <button id="hint-close" aria-label="Dismiss the hint">Got it</button>
+  </div>
   <div id="flight" aria-label="Ship controls">
     <div id="flight-buttons" role="group" aria-label="Ship buttons">
       <button data-key="75" id="drive-up" title="Next drive tier (PgUp, wheel up)">Drv +</button>
@@ -148,8 +174,9 @@
     <button id="labels" title="Labels (L)" aria-pressed="true">Labels</button>
     <button id="ship" title="Fly a ship (V)" aria-pressed="false">Ship</button>
     <button id="joystick" title="On-screen joystick and throttle in the ship" aria-pressed="false" hidden>Joystick</button>
+    <button id="more" title="More: date, orbits, help" aria-label="More controls" aria-expanded="false">&hellip;</button>
     <button id="orbits" class="wide" title="Orbits (O)" aria-pressed="true">Orbits</button>
-    <button id="help" class="wide" title="Keyboard help (H)" aria-pressed="false">Keys</button>
+    <button id="help" class="wide" title="Help (H)" aria-pressed="false">Keys</button>
   </div>
 </nav>
 <!-- ?bench: a scripted frame-rate run (web/bench.js); it must load before the engine. -->
@@ -226,6 +253,7 @@
     StrataBoot.ready();
     canvas.focus({ preventScroll: true });
     window.orreryReady = true;
+    dispatchEvent(new Event('orrery-ready'));
     setInterval(sync, 250);
     sync();
     if (window.StrataBench && StrataBench.requested) bench();
@@ -300,7 +328,8 @@
     pause.setAttribute('aria-pressed', String(s.paused));
     document.getElementById('rate').textContent = s.paused ? '' : s.rate;
     document.getElementById('mode').setAttribute('aria-pressed', String(s.mode === 'compressed'));
-    for (const id of ['labels', 'orbits', 'help']) document.getElementById(id).setAttribute('aria-pressed', String(s[id]));
+    for (const id of ['labels', 'orbits']) document.getElementById(id).setAttribute('aria-pressed', String(s[id]));
+    document.getElementById('help').setAttribute('aria-pressed', String(touchScreen ? !hint.hidden : s.help));
     document.getElementById('abandon').hidden = !(s.mission && !s.missionComplete);
     if (s.recordsVersion !== savedRecords) {  // a new best: keep it in this browser
       savedRecords = s.recordsVersion;
@@ -319,9 +348,36 @@
   document.getElementById('mode').onclick = () => press(KEY.m);
   document.getElementById('labels').onclick = () => press(KEY.l);
   document.getElementById('orbits').onclick = () => press(KEY.o);
-  document.getElementById('help').onclick = () => press(KEY.h);
+  // Help: the key list on a keyboard; on a touch screen, where there are no keys, the hint card.
+  document.getElementById('help').onclick = () => { if (touchScreen) showHint(hint.hidden); else press(KEY.h); };
+  document.getElementById('more').onclick = (e) => {
+    const on = document.querySelector('nav').classList.toggle('more');
+    e.currentTarget.setAttribute('aria-expanded', String(on));
+  };
   document.getElementById('date').onchange = (e) => { if (api && e.target.value) api.setDate(e.target.value); };
   document.getElementById('ship').onclick = () => press(KEY.v);
+
+  // The first-run hint: how to drive the page, shown until it is dismissed (once
+  // per browser). A first drag on the canvas dismisses it too.
+  const hint = document.getElementById('hint');
+  function showHint(on, remember) {
+    if (on) {
+      const lines = touchScreen
+        ? ['<b>Drag</b> to orbit, <b>pinch</b> to zoom.', '<b>Ship</b> flies: stick to steer, lever for thrust.', '<b>Missions</b> sets you a goal.']
+        : ['<b>Drag</b> to orbit, <b>wheel</b> to zoom.', '<b>Ship</b> (V) flies: W A S D and the mouse, or Joystick.', '<b>Missions</b> (I) sets you a goal; <b>Keys</b> (H) lists every key.'];
+      document.getElementById('hint-list').innerHTML = lines.map((l) => '<li>' + l + '</li>').join('');
+    }
+    hint.hidden = !on;
+    if (!on && remember) { try { localStorage.setItem('orrery.hint', '1'); } catch (e) {} }
+  }
+  document.getElementById('hint-close').onclick = () => { showHint(false, true); canvas.focus({ preventScroll: true }); };
+  // Using the toolbar (Help aside) or boarding the ship means the hint has done its job.
+  document.querySelector('nav').addEventListener('click', (e) => {
+    if (!hint.hidden && !e.target.closest('#help')) showHint(false, true);
+  });
+  let seenHint = false;
+  try { seenHint = localStorage.getItem('orrery.hint') === '1'; } catch (e) {}
+  if (!seenHint) addEventListener('orrery-ready', () => showHint(true));
 
   // Missions: the sheet lists them with this browser's best times; picking one
   // starts it in the ship. The best times are kept in localStorage.
@@ -470,6 +526,7 @@
   }
   canvas.addEventListener('pointerdown', (e) => {
     canvas.focus({ preventScroll: true });
+    if (!hint.hidden && !pointers.size) showHint(false, true);
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     canvas.classList.add('dragging');

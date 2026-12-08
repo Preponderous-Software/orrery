@@ -29,6 +29,10 @@ either on a push to `main` when the repository variable `ARCADE_ENABLED` is
 
   - **Missions** in the toolbar opens the mission list (`I` on a keyboard): a panel at the top right, a bottom sheet on a phone. Each mission shows its brief, this browser's best time and, for a race, its par; picking one starts it in the ship. **Abandon** ends the current one. Best times are kept in `localStorage` (`orrery.records`): the page loads them into the app (`orrery_load_records`) and saves them again whenever a new best is set.
 
+  - On a phone (under 640 CSS pixels) the date box, **Orbits** and **Help** sit behind the toolbar's **...** button instead of being left out, so every toolbar action is reachable on a touch screen. **Help** there shows the hint card below, since a touch screen has no keys.
+  - **First run:** a small card says how to drive the page (drag to orbit, pinch or wheel to zoom, Ship, Missions). It goes away on the first drag, toolbar press or **Got it**, and the browser remembers that (`localStorage` key `orrery.hint`).
+  - A phone held sideways (under 520 CSS pixels high) puts the ship's buttons in two rows beside the lever, so none is pushed off the top of the screen.
+
   Keys still work while the canvas has focus. `P` (screenshot), `U` (USD export) and `Esc` (quit) do nothing in a browser.
 - **Text** is drawn at the screen's pixel density (`orrery_ui_scale`), a
   little smaller below 440 CSS pixels so that the HUD fits a phone. The key-hint
