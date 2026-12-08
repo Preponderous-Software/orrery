@@ -202,6 +202,8 @@ if(ORRERY_WITH_STRATA)
               "bad_number|--enlarge needs a number, not '5x'|--enlarge;5x"
               "bad_whole_number|--count needs a whole number, not '2.5'|--count;2.5"
               "bad_drive|--drive must be 1-[0-9]+|--drive;9"
+              "bad_fuel|--fuel is a fraction of a tank, 0 to 1|--fuel;50"
+              "bad_throttle|--throttle must be -0.25 to 1|--throttle;2"
               "bad_size|--width and --height must be positive|--width;0"
               "missing_value|--date needs a value|--date"
               "bad_date|bad --date '2026-02-30'|--date;2026-02-30")

@@ -185,6 +185,8 @@ void parse(int argc, char** argv, Args& a) {
     if (a.enlarge < 1) throw std::runtime_error("--enlarge must be at least 1");
     if (a.drive < 1 || a.drive > kDriveTierCount)
         throw std::runtime_error("--drive must be 1-" + std::to_string(kDriveTierCount));
+    if (a.fuel < 0 || a.fuel > 1) throw std::runtime_error("--fuel is a fraction of a tank, 0 to 1 (0.5 is half)");
+    if (a.throttle < -0.25 || a.throttle > 1) throw std::runtime_error("--throttle must be -0.25 to 1");
 }
 
 const char* touchdownName(Touchdown::Grade g) {
