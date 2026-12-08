@@ -66,6 +66,9 @@
     #flight-buttons { grid-template-columns: repeat(5, auto); bottom: 12px;
                       right: calc(max(16px, env(safe-area-inset-right)) + 64px); align-content: end; }
   }
+  /* Thumb-sized targets (44 px or more) on a touch screen. */
+  @media (pointer: coarse) { #flight-buttons button { min-width: 48px; min-height: 44px; font-size: 13px; } }
+  #lever:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   @media (pointer: coarse) { #joystick { display: none; } }
   /* The mission sheet: a panel at the top right, a bottom sheet on a phone. */
   #missions { position: absolute; top: 12px; right: 12px; width: min(420px, calc(100% - 24px));
@@ -135,12 +138,12 @@
       <button data-key="6" id="view" title="Chase camera or cockpit (C)" aria-pressed="false">View</button>
       <button data-key="25" id="leave" title="Leave the ship (V)">Exit</button>
     </div>
-    <div id="stick" role="slider" aria-label="Steer: pitch and yaw"><div id="knob"></div></div>
-    <div id="lever" role="slider" aria-label="Throttle" aria-valuemin="-25" aria-valuemax="100" aria-valuenow="0">
+    <div id="stick" role="application" aria-label="Steering stick: drag to pitch and yaw. The keyboard steers with the arrow keys on the canvas."><div id="knob"></div></div>
+    <div id="lever" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Throttle (arrow keys step it, Home stops, End is full)" aria-valuemin="-25" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%">
       <div class="zero"></div><div id="handle"></div>
     </div>
   </div>
-  <section id="missions" aria-labelledby="missions-title" hidden>
+  <section id="missions" role="dialog" aria-labelledby="missions-title" hidden>
     <div class="head-row">
       <h2 id="missions-title">Missions</h2>
       <button id="abandon" title="Abandon the current mission (Backspace in the list)" hidden>Abandon</button>
@@ -416,11 +419,14 @@
     if (on && api) listMissions();
     sheet.hidden = !on;
     missionsButton.setAttribute('aria-pressed', String(on));
+    if (on) { const first = sheet.querySelector('#mission-list button'); (first || document.getElementById('missions-close')).focus({ preventScroll: true }); }
   }
   missionsButton.onclick = () => showMissions(sheet.hidden);
   document.getElementById('missions-close').onclick = () => { showMissions(false); canvas.focus({ preventScroll: true }); };
   document.getElementById('abandon').onclick = () => { if (api) { api.abandonMission(); sync(); } };
-  sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMissions(false); });
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { showMissions(false); missionsButton.focus({ preventScroll: true }); }
+  });
 
   // The ship's controls. Buttons press a key once; the roll buttons hold
   // theirs down while touched. On a desktop they show only with the toggle,
@@ -498,6 +504,7 @@
   function showThrottle(t) {
     handle.style.bottom = `calc((100% - 26px) * ${0.2 + 0.8 * t})`;
     lever.setAttribute('aria-valuenow', String(Math.round(t * 100)));
+    lever.setAttribute('aria-valuetext', Math.round(t * 100) + '%');
   }
   function moveLever(e) {
     const r = lever.getBoundingClientRect();
@@ -507,6 +514,16 @@
     showThrottle(t);
     if (api) api.throttle(t);
   }
+  // The keyboard works the lever too (a switch or keyboard user on a touchscreen laptop).
+  lever.addEventListener('keydown', (e) => {
+    const now = Number(lever.getAttribute('aria-valuenow')) / 100;
+    const to = { ArrowUp: now + 0.1, ArrowRight: now + 0.1, ArrowDown: now - 0.1, ArrowLeft: now - 0.1, Home: 0, End: 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const t = Math.min(1, Math.max(-0.25, Math.round(to * 10) / 10));
+    showThrottle(t);
+    if (api) api.throttle(t);
+  });
   lever.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     lever.setPointerCapture(e.pointerId);

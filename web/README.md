@@ -23,11 +23,12 @@ either on a push to `main` when the repository variable `ARCADE_ENABLED` is
   - **Ship** in the toolbar boards the ship (`V`). On a touch screen its controls show over the canvas:
     - a thumb stick on the left steers (pitch and yaw) while it is held off centre, gently near the centre, and springs back when let go.
     - a throttle lever on the right runs from 25% reverse at the bottom to full at the top, with a detent at zero, and stays where it is left. Moving it takes control back from the autopilot.
-    - buttons above the lever: drive tier up and down, autopilot, orbit, roll left and right (held), land on the target, stop, the cockpit view and exit.
+    - the lever takes the keyboard when focused: arrows step it by 10%, `Home` closes it and `End` opens it fully.
+    - buttons above the lever (at least 48 by 44 CSS pixels on a touch screen): drive tier up and down, autopilot, orbit, roll left and right (held), land on the target, stop, the cockpit view and exit.
 
     On a desktop these are hidden, and the keyboard and mouse fly the ship. The **Joystick** toolbar toggle shows them, for a touchscreen laptop for example; the browser remembers the choice. Dragging the canvas also steers, and in the ship the wheel steps the drive tier instead of zooming.
 
-  - **Missions** in the toolbar opens the mission list (`I` on a keyboard): a panel at the top right, a bottom sheet on a phone. Each mission shows its brief, this browser's best time and, for a race, its par; picking one starts it in the ship. **Abandon** ends the current one. Best times are kept in `localStorage` (`orrery.records`): the page loads them into the app (`orrery_load_records`) and saves them again whenever a new best is set.
+  - **Missions** in the toolbar opens the mission list (`I` on a keyboard): a panel at the top right, a bottom sheet on a phone. Each mission shows its brief, this browser's best time and, for a race, its par; picking one starts it in the ship. The sheet is a dialog: focus moves into it when it opens, and `Esc` closes it and returns to the button. **Abandon** ends the current one. Best times are kept in `localStorage` (`orrery.records`): the page loads them into the app (`orrery_load_records`) and saves them again whenever a new best is set.
 
   - On a phone (under 640 CSS pixels) the date box, **Orbits** and **Help** sit behind the toolbar's **...** button instead of being left out, so every toolbar action is reachable on a touch screen. **Help** there shows the hint card below, since a touch screen has no keys.
   - **First run:** a small card says how to drive the page (drag to orbit, pinch or wheel to zoom, Ship, Missions). It goes away on the first drag, toolbar press or **Got it**, and the browser remembers that (`localStorage` key `orrery.hint`).

@@ -227,6 +227,12 @@ let smoke;
     const moving = await status();
     check(moving.throttle === thrown.throttle && moving.speed > 0,
       `let go, the lever stays (${moving.throttle}) and the ship moves (${moving.speed} km/s)`);
+    // The lever answers the keyboard too: Home stops, End is full.
+    await page.locator('#lever').focus();
+    await page.keyboard.press('Home');
+    check((await status()).throttle === 0 && await page.locator('#lever').getAttribute('aria-valuetext') === '0%', 'Home on the focused lever closes the throttle');
+    await page.keyboard.press('End');
+    check((await status()).throttle === 1, 'End opens it fully');
     // Stick: held to the right it steers; let go it centres.
     const stick = await page.locator('#stick').boundingBox();
     const sx = stick.x + stick.width / 2, sy = stick.y + stick.height / 2;
@@ -265,6 +271,7 @@ let smoke;
     await page.evaluate(() => window.orrery.loadRecords('moon-run 21.5\n'));
     await page.locator('#missions-button').click();
     check(await page.locator('#missions').isVisible(), 'the Missions button opens the mission list');
+    check(await page.evaluate(() => document.getElementById('missions').contains(document.activeElement)), 'focus moves into the mission list');
     const items = await page.locator('#mission-list button').count();
     check(items === 11, `it lists the eleven missions (${items})`);
     const moonRun = page.locator('#mission-list button[data-id="moon-run"]');
