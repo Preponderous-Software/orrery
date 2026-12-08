@@ -155,6 +155,7 @@ public:
 
 private:
     void ride(const std::vector<FlightBody>& bodies);
+    Vec3 steerAround(const Vec3& want, double dist, const std::vector<FlightBody>& bodies) const;
     void turn(double pitch, double yaw, double roll);
     void fly(double dt, const std::vector<FlightBody>& bodies);
     void contact(int body, const FlightBody& b, const Vec3& out, const Vec3& velocity);

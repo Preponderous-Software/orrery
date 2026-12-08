@@ -331,6 +331,46 @@ int main() {
         CHECK_MSG(t < 60, std::to_string(t) + " s");
     }
 
+    SECTION("autopilot: steers round a body in the way instead of flying into it, and still arrives");
+    {
+        // The target is straight behind Earth from the ship; Earth must not be touched.
+        for (int landing = 0; landing < 2; ++landing) {
+            std::vector<FlightBody> bodies = world();
+            const Vec3 mars{1.2 * kAuKm, 0, 0};
+            bodies.push_back({mars, 3390, 25 * 3390, true, {}, true, {}, 1});
+            Ship ship;
+            ship.place(Vec3{0.9 * kAuKm, 0, 0}, {1, 0, 0});  // dead on: Earth is on the line
+            ship.setTarget(2);
+            CHECK(landing ? ship.engageLanding(true) : ship.engageAutopilot(true));
+            double t = 0, closest = 1e308;
+            Touchdown::Grade bad = Touchdown::None;
+            while (ship.autopilot() && t < 300) {
+                ship.step(kDt, {}, bodies);
+                t += kDt;
+                closest = std::min(closest, length(ship.position - bodies[1].centre) - kEarthR);
+                if (ship.touchdown().body == 1) bad = ship.touchdown().grade;
+            }
+            CHECK_MSG(bad == Touchdown::None && ship.landed() != 1, "touched Earth");
+            CHECK_MSG(closest > 0.1 * kEarthR, "passed " + std::to_string(closest) + " km above Earth");
+            if (landing) {
+                CHECK_MSG(ship.landed() == 2, "landed on " + std::to_string(ship.landed()) + " after " + std::to_string(t) + " s");
+            } else {
+                CHECK_MSG(ship.arrived() == 2, std::to_string(t) + " s");
+            }
+        }
+        // Nothing in the way: the same straight flight, not a detour.
+        std::vector<FlightBody> bodies = world();
+        bodies.push_back({{1.2 * kAuKm, 0.3 * kAuKm, 0}, 3390, 25 * 3390, true, {}, true, {}, 1});
+        Ship ship;
+        ship.place(Vec3{0.9 * kAuKm, 0, 0}, {1, 0, 0});
+        ship.setTarget(2);
+        ship.engageAutopilot(true);
+        const Vec3 start = ship.position;
+        run(ship, bodies, 1.0);
+        const Vec3 toTarget = normalize(bodies[2].centre - start);
+        CHECK_MSG(dot(normalize(ship.position - start), toTarget) > 0.999999, "left the straight line");
+    }
+
     SECTION("the ship is sized to its altitude so it and its camera fit at every scale");
     {
         Ship ship;

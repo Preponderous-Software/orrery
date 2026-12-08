@@ -18,6 +18,7 @@ constexpr double kLandingFinalKmPerS = 0.03; // the landing autopilot's speed at
 constexpr double kClimbRadii = 0.5;          // from a surface, autopilot climbs this many radii first
 constexpr double kLiftOffDot = 0.1;          // landed, the nose must point this far up to lift off
 constexpr double kCrashRadii = 0.25;         // a crashed ship is put back this many radii above the surface
+constexpr double kAvoidMargin = 0.3;         // autopilot passes a body in its way this many radii (plus its air) clear of the surface
 constexpr double kAutopilotHeat = 0.6;       // in air, autopilot (and a glide) flies at this fraction of the burn speed (heat ~0.2)
 
 // Eases a magnitude toward another in log space, so the drive takes about as
@@ -124,6 +125,39 @@ double Ship::airCap(const std::vector<FlightBody>& bodies) const {
     return cap;
 }
 
+// The autopilot's heading: `want` (straight at the target, `dist` away) unless a
+// body other than the target sits across that line, in which case it aims at the
+// nearest point just clear of that body (its radius, its air and a margin). The
+// nearest blocker wins, and re-aiming every step curves the ship round it.
+Vec3 Ship::steerAround(const Vec3& want, double dist, const std::vector<FlightBody>& bodies) const {
+    const int n = static_cast<int>(bodies.size());
+    int block = -1;
+    double blockAlong = 1e308;
+    Vec3 aim;
+    for (int i = 0; i < n; ++i) {
+        const FlightBody& b = bodies[static_cast<size_t>(i)];
+        if (i == target_ || i == climbFrom_ || !b.present || b.radius <= 0) continue;
+        const Vec3 rel = b.centre - position;
+        const double along = dot(rel, want);
+        if (along <= 0 || along >= dist) continue;  // behind the ship, or beyond the target
+        const double edge = b.radius * (1 + kAvoidMargin) + (b.air.present() ? b.air.topKm() / b.realPerDrawn : 0.0);
+        // The target hugging this body (a moon in a planet's air) cannot be flown round it.
+        if (target_ >= 0 && length(bodies[static_cast<size_t>(target_)].centre - b.centre) < 1.5 * edge) continue;
+        Vec3 off = want * along - rel;  // from the body's centre to the line's nearest point
+        const double miss = length(off);
+        if (miss >= edge || length(rel) < edge || along >= blockAlong) continue;  // clear, or already inside: no detour
+        if (miss < 1e-9 * edge) {  // dead on: go round the side the ship's wing points to
+            off = cross(forward, up);
+            if (length(off) < 1e-9) off = up;
+        }
+        block = i;
+        blockAlong = along;
+        aim = rel + normalize(off) * edge;  // relative to the ship
+    }
+    if (block < 0) return want;
+    return normalize(aim);
+}
+
 void Ship::ride(const std::vector<FlightBody>& bodies) {
     const int n = static_cast<int>(bodies.size());
     if (landed_ >= 0 && (landed_ >= n || !bodies[static_cast<size_t>(landed_)].present)) landed_ = -1;
@@ -189,6 +223,7 @@ void Ship::fly(double dt, const std::vector<FlightBody>& bodies) {
         const Vec3 rel = t.centre - position;
         const double dist = length(rel);
         Vec3 want = dist > 0 ? rel / dist : forward;
+        want = steerAround(want, dist, bodies);
         // From a surface, climb straight up first.
         if (climbFrom_ >= 0 && climbFrom_ < n) {
             const FlightBody& c = bodies[static_cast<size_t>(climbFrom_)];
