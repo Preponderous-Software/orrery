@@ -170,6 +170,7 @@ int Renderer::texturedBodies() const {
 }
 
 bool Renderer::placeTextured(size_t i, const SystemState& state, const Vec3& origin) {
+    const auto& bodies = sys_.bodies();
     TexturedBody& t = textured_[i];
     if (t.texture == 0) return false;
     if (!state.valid[i] || drawnRadius_[i] <= 0) {
@@ -194,12 +195,15 @@ bool Renderer::placeTextured(size_t i, const SystemState& state, const Vec3& ori
     // rotation); a body without them keeps the ecliptic axes.
     BodyFrame frame;
     sys_.frame(static_cast<int>(i), state.jdTdb, frame);
-    const double r = drawnRadius_[i];
+    // The mesh is the unit sphere; the shape's semi-axis ratios (Jupiter, Saturn, Uranus and Neptune are visibly
+    // flattened along the pole) scale it into the equal-volume ellipsoid, so the drawn radius stays the volume radius.
+    const ShapeRatios shape = drawnShape(bodies[i]);
+    const double rx = drawnRadius_[i] * shape.a, ry = drawnRadius_[i] * shape.b, rz = drawnRadius_[i] * shape.c;
     const Vec3 c = drawn_[i] - origin;
-    const float model[16] = {f(frame.x.x * r), f(frame.x.y * r), f(frame.x.z * r), 0,
-                             f(frame.y.x * r), f(frame.y.y * r), f(frame.y.z * r), 0,
-                             f(frame.z.x * r), f(frame.z.y * r), f(frame.z.z * r), 0,
-                             f(c.x),           f(c.y),           f(c.z),           1};
+    const float model[16] = {f(frame.x.x * rx), f(frame.x.y * rx), f(frame.x.z * rx), 0,
+                             f(frame.y.x * ry), f(frame.y.y * ry), f(frame.y.z * ry), 0,
+                             f(frame.z.x * rz), f(frame.z.y * rz), f(frame.z.z * rz), 0,
+                             f(c.x),            f(c.y),           f(c.z),            1};
     engine_.setMeshTransform(t.mesh, model);
     return true;
 }

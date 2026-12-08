@@ -89,6 +89,9 @@ SolarSystem::SolarSystem(const std::string& dataDir, const std::string& kernelPa
         }
         body.radiusKm = b.numberOr(row, "radius_km", 0);
         body.radiusSource = b.text(row, "radius_source");
+        body.axisKm[0] = b.numberOr(row, "axis_a_km", 0);
+        body.axisKm[1] = b.numberOr(row, "axis_b_km", 0);
+        body.axisKm[2] = b.numberOr(row, "axis_c_km", 0);
         if (!b.text(row, "pole_ra0").empty()) {
             body.hasPole = true;
             body.poleRa0 = b.number(row, "pole_ra0");
@@ -323,6 +326,23 @@ bool SolarSystem::frame(int body, double jd, BodyFrame& out) const {
     const double T = d / kDaysPerJulianCentury;
     out = bodyFrame(b.poleRa0 + b.poleRaRate * T, b.poleDec0 + b.poleDecRate * T, b.pmW0 + b.pmRate * d);
     return true;
+}
+
+}  // namespace orrery
+
+namespace orrery {
+
+ShapeRatios drawnShape(const Body& body, double minRelativeDifference) {
+    ShapeRatios s;
+    const double a = body.axisKm[0], b = body.axisKm[1], c = body.axisKm[2];
+    if (!body.hasPole || a <= 0 || b <= 0 || c <= 0) return s;
+    const double volumeRadius = std::cbrt(a * b * c);
+    const double longest = std::max({a, b, c}), shortest = std::min({a, b, c});
+    if ((longest - shortest) / longest < minRelativeDifference) return s;
+    s.a = a / volumeRadius;
+    s.b = b / volumeRadius;
+    s.c = c / volumeRadius;
+    return s;
 }
 
 }  // namespace orrery
