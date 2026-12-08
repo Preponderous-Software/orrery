@@ -36,6 +36,9 @@ struct Body {
     std::vector<TrajectorySample> trajectory;  // Trajectory
     double radiusKm = 0;                     // 0: unknown (comets, spacecraft)
     std::string radiusSource;
+    // Triaxial semi-axes in km (a along the prime meridian, b 90 degrees east, c along the pole); all 0 when the
+    // catalogue has none. radiusKm is the equal-volume radius, (a*b*c)^(1/3), for the IAU bodies.
+    double axisKm[3] = {0, 0, 0};
     bool hasPole = false;
     double poleRa0 = 0, poleRaRate = 0, poleDec0 = 0, poleDecRate = 0, pmW0 = 0, pmRate = 0;
     double gm = 0, systemGm = 0;  // km^3/s^2, 0 when unknown
@@ -120,6 +123,15 @@ private:
 };
 
 const char* kindName(BodyKind kind);
+// The drawn shape of a body as semi-axis ratios to its drawn (equal-volume) radius, {a, b, c} along the prime
+// meridian, 90 degrees east and the pole, or {1, 1, 1} for a sphere. A body is an ellipsoid only when it has a pole
+// (so the ellipsoid can be oriented), an axis triple, and its axes differ by at least minRelativeDifference
+// (smaller figures are invisible and would only pull a landing ship off the surface).
+struct ShapeRatios {
+    double a = 1, b = 1, c = 1;
+    bool sphere() const { return a == 1 && b == 1 && c == 1; }
+};
+ShapeRatios drawnShape(const Body& body, double minRelativeDifference = 0.01);
 // Whether a body has a solid surface to land on: not the Sun, and not Jupiter,
 // Saturn, Uranus or Neptune (NAIF 599, 699, 799, 899), whose IAU radius is
 // the 1 bar level in their atmospheres rather than ground.

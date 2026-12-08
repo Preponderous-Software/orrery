@@ -223,6 +223,26 @@ int main() {
         CHECK(dot(f.x, half.x) < -1 + 1e-6);
     }
 
+    SECTION("drawn shapes: triaxial axes and the ellipsoids drawn from them");
+    {
+        // Every IAU body's radius_km is the equal-volume radius of its axes, so flattening keeps the volume.
+        for (const Body& b : sys.bodies()) {
+            if (b.axisKm[0] <= 0 || b.radiusSource.find("pck00011") == std::string::npos) continue;
+            const double volume = std::cbrt(b.axisKm[0] * b.axisKm[1] * b.axisKm[2]);
+            CHECK_MSG(std::fabs(volume - b.radiusKm) < 1e-3 * b.radiusKm + 0.0005, b.name);
+            CHECK_MSG(b.axisKm[0] >= b.axisKm[1] && b.axisKm[1] >= b.axisKm[2], b.name);
+        }
+        auto shape = [&](const char* name) { return drawnShape(sys.bodies()[static_cast<size_t>(sys.find(name))]); };
+        const ShapeRatios jupiter = shape("Jupiter"), saturn = shape("Saturn"), earth = shape("Earth");
+        std::printf("  polar / equatorial radius: Jupiter %.4f, Saturn %.4f\n", jupiter.c / jupiter.a, saturn.c / saturn.a);
+        CHECK(std::fabs(jupiter.c / jupiter.a - 66854.0 / 71492.0) < 1e-9);
+        CHECK(std::fabs(saturn.c / saturn.a - 54364.0 / 60268.0) < 1e-9);
+        CHECK(std::fabs(jupiter.a * jupiter.b * jupiter.c - 1) < 1e-9);  // equal volume
+        CHECK(shape("Uranus").c < 0.99 && shape("Neptune").c < 0.99);
+        CHECK(earth.sphere() && shape("Mars").sphere() && shape("Moon").sphere());  // flattened by less than 1%
+        CHECK(shape("Haumea").sphere());  // a triaxial figure but no pole to orient it
+    }
+
     SECTION("body kinds and rings: the names the HUD and the USD layer print, and the ring catalogue");
     {
         // kindName is what the HUD shows after a body's name and what the USD
