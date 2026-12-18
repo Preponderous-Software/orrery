@@ -106,7 +106,8 @@ if(ORRERY_BUILD_TESTS)
   orrery_warnings(test_records)
   add_test(NAME records COMMAND test_records)
   # The records' ports: the RecordBook policy on a fake store, the adapters'
-  # contract, and the records path's precedence on a fake environment.
+  # contract, the records path's precedence on a fake environment, and the
+  # composition root (service.hpp) on the real one.
   add_executable(test_record_book tests/test_record_book.cpp)
   target_link_libraries(test_record_book PRIVATE orrery_records_adapters)
   orrery_warnings(test_record_book)

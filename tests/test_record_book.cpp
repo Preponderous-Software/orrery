@@ -1,8 +1,10 @@
 // The mission records' ports and core: the RecordsStore contract (a fake, and
 // the desktop's records.txt on a temporary directory), the RecordBook's policy
 // (load at start; save only a new best, and say so with a new version), and
-// where the desktop keeps the file (the README's precedence, both platforms).
+// where the desktop keeps the file (the README's precedence, both platforms),
+// and the composition root that wires them (service.hpp) on the real environment.
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -18,6 +20,7 @@
 #include "orrery/records/ports/records_store.hpp"
 #include "orrery/records/record_book.hpp"
 #include "orrery/records/records_path.hpp"
+#include "orrery/records/service.hpp"
 
 using namespace orrery;
 namespace fs = std::filesystem;
@@ -63,6 +66,17 @@ void keepingContract(RecordsStore& store, const char* name) {
 std::string readAll(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+// Sets (or, with an empty value, unsets) a variable of this process's real
+// environment, which the composition root reads through ProcessEnvironment.
+void setEnv(const char* name, const std::string& value) {
+#if defined(_WIN32)
+    _putenv_s(name, value.c_str());
+#else
+    if (value.empty()) unsetenv(name);
+    else setenv(name, value.c_str(), 1);
+#endif
 }
 
 }  // namespace
@@ -156,6 +170,40 @@ int main() {
         ProcessEnvironment env;
         CHECK(env.get("ORRERY_TEST_SURELY_UNSET_VARIABLE").empty());
         CHECK(!env.get("PATH").empty());
+    }
+
+    SECTION("openDesktopRecords keeps records.txt at recordsPath(); unkeptRecords keeps nothing");
+    {
+        const char* names[] = {"ORRERY_RECORDS", "XDG_DATA_HOME", "HOME", "APPDATA"};
+        std::map<std::string, std::string> saved;
+        for (const char* n : names) saved[n] = ProcessEnvironment{}.get(n);
+
+        const fs::path file = tmp / "service" / "records.txt";
+        setEnv("ORRERY_RECORDS", file.string());
+        {
+            RecordBook book = openDesktopRecords();
+            CHECK(book.records().empty());
+            CHECK(book.finish("moon-run", 24.5));
+            CHECK(readAll(file) == "moon-run 24.500\n");
+        }
+        CHECK((openDesktopRecords().records() == Records{{"moon-run", 24.5}}));  // a later run loads it
+
+        RecordBook unkept = unkeptRecords();  // never reads records.txt, though it exists
+        CHECK(unkept.records().empty());
+        CHECK(unkept.finish("moon-run", 20) && unkept.version() == 1);
+        CHECK(readAll(file) == "moon-run 24.500\n");
+        CHECK(unkeptRecords().records().empty());
+
+        for (const char* n : names) setEnv(n, "");  // no data directory: the records are not kept
+        {
+            RecordBook book = openDesktopRecords();
+            CHECK(book.records().empty());
+            CHECK(book.finish("moon-run", 20) && book.version() == 1);
+        }
+        CHECK(openDesktopRecords().records().empty());
+        CHECK(readAll(file) == "moon-run 24.500\n");
+
+        for (const char* n : names) setEnv(n, saved[n]);
     }
 
     fs::remove_all(tmp);
