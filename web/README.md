@@ -38,6 +38,10 @@ either on a push to `main` when the repository variable `ARCADE_ENABLED` is
 - **Text** is drawn at the screen's pixel density (`orrery_ui_scale`), a
   little smaller below 440 CSS pixels so that the HUD fits a phone. The key-hint
   line is hidden on touch screens.
+- **Arcade milestones.** The page announces `picked-body`, `boarded-ship`,
+  `landed-ship`, `started-mission` and `finished-mission` as `arcade:reached`
+  events, each once a page load (`tests/check_milestones.cjs`). Nothing outside
+  arcade listens.
 - **Frames** come from the browser (`emscripten_set_main_loop_arg`); main()
   returns and the session lives on.
 
