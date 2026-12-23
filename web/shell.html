@@ -310,10 +310,37 @@
   }
   new ResizeObserver(fit).observe(document.querySelector('.stage'));
 
+  // Arcade milestones: how far a visit got, read from the status the toolbar
+  // already polls. Each is announced once a page load; nothing outside the
+  // arcade listens. (tests/check_milestones.cjs runs this block.)
+  // BEGIN milestones
+  const announced = new Set();
+  let firstFocus = null;
+  function milestones(s) {
+    try {
+      if (window.StrataBench && StrataBench.requested) return;  // ?bench drives itself
+      if (firstFocus === null) firstFocus = s.focus;
+      const at = {
+        'picked-body': !s.ship && !s.mission && s.focus !== firstFocus,
+        'boarded-ship': s.ship,
+        'landed-ship': s.ship && s.landed >= 0,
+        'started-mission': !!s.mission,
+        'finished-mission': !!s.mission && s.missionComplete,
+      };
+      for (const id of Object.keys(at)) {
+        if (!at[id] || announced.has(id)) continue;
+        announced.add(id);
+        window.dispatchEvent(new CustomEvent('arcade:reached', { detail: id }));
+      }
+    } catch (e) {}
+  }
+  // END milestones
+
   // Toolbar state follows the orrery (keys change it too).
   let flying = false;
   function sync() {
     const s = api.status();
+    milestones(s);
     flying = s.ship;
     document.getElementById('ship').setAttribute('aria-pressed', String(s.ship));
     document.getElementById('joystick').hidden = !s.ship;

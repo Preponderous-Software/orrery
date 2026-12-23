@@ -111,6 +111,11 @@ if(ORRERY_BUILD_TESTS)
   target_link_libraries(test_record_book PRIVATE orrery_records_adapters)
   orrery_warnings(test_record_book)
   add_test(NAME record_book COMMAND test_record_book)
+  find_program(ORRERY_NODE NAMES node nodejs)
+  if(ORRERY_NODE)
+    # The browser page's arcade milestones (web/shell.html).
+    add_test(NAME web_milestones COMMAND "${ORRERY_NODE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_milestones.cjs")
+  endif()
   # The records' layers: the core and ports never include an adapter or the
   # service, and each port and adapter header holds one type.
   find_package(Python3 COMPONENTS Interpreter)
