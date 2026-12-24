@@ -92,6 +92,7 @@
   #hint ul { margin: 0; padding: 0; list-style: none; flex: 1 1 auto; }
   #hint li { padding: 2px 0; }
   #hint b { color: var(--accent); font-weight: 600; }
+  #hint button { flex: 0 0 auto; min-height: 44px; min-width: 64px; white-space: nowrap; align-self: center; }
   #more { display: none; }
   #rate { color: var(--muted); min-width: 6.5em; text-align: center; font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) {
@@ -305,7 +306,7 @@
     // Text at the page's pixel density, a little smaller on a narrow screen so
     // the HUD's lines fit (they are laid out for at least 440 CSS pixels).
     api.uiScale((window.devicePixelRatio || 1) * Math.min(1, r.width / 440));
-    api.keyHints(!matchMedia('(pointer: coarse)').matches);
+    api.keyHints(!matchMedia('(pointer: coarse)').matches && document.getElementById('hint').hidden);
     api.resize(Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height)));
   }
   new ResizeObserver(fit).observe(document.querySelector('.stage'));
@@ -394,12 +395,15 @@
   const hint = document.getElementById('hint');
   function showHint(on, remember) {
     if (on) {
+      const what = 'This is the solar system, drawn from NASA and JPL data.';
       const lines = touchScreen
-        ? ['<b>Drag</b> to orbit, <b>pinch</b> to zoom.', '<b>Ship</b> flies: stick to steer, lever for thrust.', '<b>Missions</b> sets you a goal.']
-        : ['<b>Drag</b> to orbit, <b>wheel</b> to zoom.', '<b>Ship</b> (V) flies: W A S D and the mouse, or Joystick.', '<b>Missions</b> (I) sets you a goal; <b>Keys</b> (H) lists every key.'];
+        ? [what, '<b>Drag</b> to orbit, <b>pinch</b> to zoom.', 'Next, try <b>Missions</b> for a goal, or <b>Ship</b> to fly: stick steers, lever thrusts.']
+        : [what, '<b>Drag</b> to orbit, <b>wheel</b> to zoom.', 'Next, try <b>Missions</b> (I) for a goal, or <b>Ship</b> (V) to fly. <b>Keys</b> (H) lists the rest.'];
       document.getElementById('hint-list').innerHTML = lines.map((l) => '<li>' + l + '</li>').join('');
     }
     hint.hidden = !on;
+    // The canvas's own line of key names waits until the card is gone.
+    if (api) api.keyHints(!on && !touchScreen);
     if (!on && remember) { try { localStorage.setItem('orrery.hint', '1'); } catch (e) {} }
   }
   document.getElementById('hint-close').onclick = () => { showHint(false, true); canvas.focus({ preventScroll: true }); };
